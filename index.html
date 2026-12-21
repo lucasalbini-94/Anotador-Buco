@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anotador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stiles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-badge">♠ Buco</div>
+      <h1>Anotador de Puntos</h1>
+      <p>Predicciones, manos ganadas y tabla en tiempo real</p>
+    </header>
+
+    <!-- PANTALLA 1: CONFIGURACIÓN -->
+    <section id="setupScreen" class="card">
+      <div class="card-title">
+        <span>Jugadores de la mesa</span>
+        <span id="playerCountBadge" style="font-size:0.8rem; color:var(--text-secondary);">0 jugadores</span>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="playerNameInput" placeholder="Nombre del jugador..." maxlength="20" autocomplete="off">
+        <button id="addPlayerBtn" class="btn-add" type="button" title="Agregar jugador">+</button>
+      </div>
+
+      <ul id="playerList" class="player-list"></ul>
+      <div id="emptyPlayers" class="empty-state">
+        Agregá al menos 2 jugadores para comenzar la partida.
+      </div>
+
+      <div class="config-grid">
+        <div class="config-field">
+          <label for="exactBonusInput">Puntos por acertar predicción</label>
+          <input type="number" id="exactBonusInput" min="0" max="50" value="5">
+        </div>
+        <div class="config-field">
+          <label for="trickPointsInput">Puntos por cada mano ganada</label>
+          <input type="number" id="trickPointsInput" min="0" max="20" value="1">
+        </div>
+      </div>
+
+      <button id="startGameBtn" class="btn-primary" type="button" disabled>
+        Comenzar Partida
+      </button>
+    </section>
+
+    <!-- PANTALLA 2: JUEGO -->
+    <main id="gameScreen" class="hidden">
+      <!-- Tarjeta de Ronda Actual -->
+      <section class="card">
+        <div class="round-banner">
+          <div>
+            <div id="roundTitle" class="round-title">Ronda 1</div>
+            <div id="roundSubtitle" class="round-subtitle">1 carta por jugador</div>
+          </div>
+          <div style="text-align:right; font-size:0.78rem; color:var(--text-secondary);">
+            <div>Acierto: <strong id="cfgExactLabel" style="color:var(--text-primary);">+5</strong></div>
+            <div>Por mano: <strong id="cfgTrickLabel" style="color:var(--text-primary);">+1</strong></div>
+          </div>
+        </div>
+
+        <!-- Tabs de sub-fases -->
+        <div class="phase-tabs">
+          <button id="tabPredict" class="phase-tab active" type="button">
+            1. Predicciones
+          </button>
+          <button id="tabResults" class="phase-tab" type="button">
+            2. Resultados
+          </button>
+        </div>
+
+        <!-- Barra de estado / validación -->
+        <div id="statusBar" class="status-bar">
+          <span id="statusText">Predicciones: 0 / 1</span>
+          <span id="statusHint" style="font-size:0.78rem;">Cargando...</span>
+        </div>
+
+        <!-- Lista de controles por jugador -->
+        <div id="roundRows" class="round-rows"></div>
+
+        <!-- Botones de acción de fase -->
+        <div id="predictActions" class="action-row">
+          <button id="toResultsBtn" class="btn-gold" type="button">
+            Pasar a Resultados →
+          </button>
+        </div>
+
+        <div id="resultActions" class="action-row hidden">
+          <button id="backToPredictBtn" class="btn-secondary" type="button">
+            ← Predicciones
+          </button>
+          <button id="saveRoundBtn" class="btn-primary" type="button">
+            Guardar Ronda y Siguiente
+          </button>
+        </div>
+      </section>
+
+      <!-- Tabla de Posiciones -->
+      <section class="card">
+        <div class="card-title">
+          <span>Tabla de Posiciones</span>
+          <span id="roundsPlayedBadge" style="font-size:0.8rem; color:var(--text-secondary);">0 rondas</span>
+        </div>
+        <div id="standingsList" class="standings-list"></div>
+      </section>
+
+      <!-- Historial Colapsable -->
+      <section class="card">
+        <button id="historyToggleBtn" class="history-toggle" type="button">
+          <span>Historial de Rondas</span>
+          <span id="historyChevron" style="color:var(--text-secondary); font-size:0.9rem;">Mostrar ▼</span>
+        </button>
+        <div id="historyContent" class="hidden">
+          <div id="historyEmpty" style="color:var(--text-secondary); font-size:0.85rem; margin-top:0.8rem; text-align:center;">
+            Todavía no se guardó ninguna ronda.
+          </div>
+          <div id="historyTableWrap" class="history-table-wrap hidden">
+            <table id="historyTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Acciones Globales -->
+      <div class="footer-actions">
+        <button id="undoRoundBtn" class="btn-secondary" type="button" disabled>
+          ↩ Deshacer última ronda
+        </button>
+        <button id="newGameBtn" class="btn-danger-outline" type="button">
+          Nueva Partida
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal de Confirmación -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="modalTitle">¿Iniciar nueva partida?</h3>
+      <p id="modalMessage">Se borrará el puntaje e historial actual para volver a la pantalla de configuración.</p>
+      <div class="modal-actions">
+        <button id="modalCancelBtn" class="btn-secondary" type="button">Cancelar</button>
+        <button id="modalConfirmBtn" class="btn-danger-outline" type="button" style="background:var(--danger-soft);">Sí, reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
